@@ -5,8 +5,8 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from stac_clms_converter.cli import convert_batch
-from stac_clms_converter.config import Settings
+from clms_stac_generator.cli import convert_batch
+from clms_stac_generator.config import Settings
 
 
 class AsyncBatchTest(unittest.IsolatedAsyncioTestCase):
@@ -36,9 +36,9 @@ class AsyncBatchTest(unittest.IsolatedAsyncioTestCase):
             return {"path": str(source)}
 
         with (
-            patch("stac_clms_converter.cli.convert", side_effect=convert),
+            patch("clms_stac_generator.cli.convert", side_effect=convert),
             patch(
-                "stac_clms_converter.cli.source_files",
+                "clms_stac_generator.cli.source_files",
                 side_effect=lambda source, output_dir: [source / f"{source.name}.fgb"],
             ),
             redirect_stdout(StringIO()) as output,

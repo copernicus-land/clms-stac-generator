@@ -1,5 +1,5 @@
 [project]
-name = "stac-clms-converter"
+name = "clms-stac-generator"
 version = "0.1.0"
 description = "Build CDSE ingestion packages from local CLMS vector products"
 readme = "README.md"
@@ -7,7 +7,7 @@ requires-python = ">=3.15"
 dependencies = ["pydantic-settings>=2.13"]
 
 [project.scripts]
-stac-clms-converter = "stac_clms_converter.cli:main"
+clms-stac-generator = "clms_stac_generator.cli:main"
 
 [build-system]
 requires = ["setuptools>=77"]
@@ -15,4 +15,4 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.package-data]
 "*" = ["legends/*", "legends/*/*"]
-stac_clms_converter = ["bin/zipper_sums-linux-x86_64"]
+clms_stac_generator = ["bin/zipper_sums-linux-x86_64"]

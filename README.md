@@ -1,4 +1,4 @@
-# STAC CLMS Converter
+# CLMS STAC Generator
 
 ## Input
 
@@ -16,7 +16,7 @@ SQLite support). Conversion runs offline. Linux x86_64 uses the bundled
 
 ```sh
 uv sync
-uv run stac-clms-converter INPUT \
+uv run clms-stac-generator INPUT \
   --product-type clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1 \
   --output-dir out
 ```
@@ -40,7 +40,7 @@ Protected Areas deliveries named `CLMS_PA_LCUC_…` use the catalogue name
 `CLMS_PA-LCU_…` in the output.
 
 SWF can include a WMS preview link when its layer is set in
-[`config.py`](src/stac_clms_converter/config.py).
+[`config.py`](src/clms_stac_generator/config.py).
 
 ## Processing-date suffix
 

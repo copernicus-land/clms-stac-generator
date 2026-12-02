@@ -4,8 +4,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from stac_clms_converter.metadata import ZipMetadata, build_documents
-from stac_clms_converter.product_tree import (
+from clms_stac_generator.metadata import ZipMetadata, build_documents
+from clms_stac_generator.product_tree import (
     identify_product,
     prepare_tree,
     source_files,
