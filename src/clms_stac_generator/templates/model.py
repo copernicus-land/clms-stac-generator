@@ -29,3 +29,4 @@ class Template:
     mapping_width: int = 10
     legend_dir: str = "legend"
     requires_mask: bool = False
+    end_year: int | None = None

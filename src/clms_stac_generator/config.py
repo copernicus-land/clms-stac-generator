@@ -15,7 +15,7 @@ SWF_WMS_LAYER: str | None = None
 DEFAULT_ZIPPER_BIN = (
     str(Path(__file__).with_name("bin") / "zipper_sums-linux-x86_64")
     if sys.platform == "linux" and platform.machine() == "x86_64"
-    else "zipper_sums"
+    else "builtin"
 )
 
 

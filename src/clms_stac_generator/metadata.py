@@ -7,11 +7,12 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import UUID, uuid5
 
-from .async_io import run_command
+from .async_io import run_command, run_file_work
 from .config import BRAND_ID
 from .templates import Product
 from .vector import is_urban_mask
 from .wms import build_wms_link
+from .zipper_sums import zip_sums
 
 CDSE_PRODUCTS = "https://download.dataspace.copernicus.eu/odata/v1/Products"
 CDSE_COLLECTIONS = "https://stac.dataspace.copernicus.eu/v1/collections"
@@ -65,6 +66,9 @@ class ZipMetadata:
     @classmethod
     async def from_product(cls, zipper_bin: str, tree: Path) -> ZipMetadata:
         origin_date = utc_timestamp(datetime.now(UTC).replace(microsecond=0))
+        if zipper_bin == "builtin":
+            size, md5, blake3 = await run_file_work(zip_sums, tree, origin_date)
+            return cls(size, md5, blake3, origin_date)
         result = (await run_command(zipper_bin, tree, origin_date)).strip()
         match = re.fullmatch(
             r"([0-9]+)\s+([0-9a-fA-F]{32})\s+([0-9a-fA-F]{64})", result
@@ -178,7 +182,7 @@ def build_documents(
     template = product.template
     year = template.year
     start = f"{template.start_year or year}-01-01T00:00:00.000000Z"
-    end = f"{year}-12-31T23:59:59.999999Z"
+    end = f"{template.end_year or year}-12-31T23:59:59.999999Z"
     nominal = f"{year}-01-01T00:00:00.000000Z"
     crs, geometry, bbox = geo
     attributes = dataset_attributes(product)

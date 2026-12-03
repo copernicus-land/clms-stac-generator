@@ -8,11 +8,16 @@ from urllib.parse import quote
 
 from .async_io import run_file_work
 from .templates import PRODUCT_TYPES, Product, detect_product, normalize_name
+from .templates.hrlslf_swf_2015.template import TEMPLATE as SWF_2015
+from .templates.hrlslf_swf_2015.template import legacy_layer_name
 from .vector import conversion_layers, convert_layer, is_urban_mask
 
 STYLE_SUFFIXES = {".sld", ".qml", ".lyrx"}
 VECTOR_SUFFIXES = {".fgb", ".gpkg"}
-FORMAT_NAMES = {"geopackage", "gpkg"}
+FORMAT_NAMES = {
+    "geopackage", "gpkg", "shp", "shapefile", "esri shapefile",
+    "gdb", "file geodatabase", "esri file geodatabase",
+}
 DATED_REFERENCE = re.compile(
     r"(?<![\w.-])[\w.-]+_\d{8}(?:_[\w-]+)?\.(?:fgb|gpkg|xml)(?![\w.-])",
     re.IGNORECASE,
@@ -133,7 +138,12 @@ def copy_legends(target: Path, product: Product) -> None:
 
 
 def references(
-    source: Path, xml: Path, xml_target: Path, paths: dict[Path, Path], with_dates: bool
+    source: Path,
+    xml: Path,
+    xml_target: Path,
+    paths: dict[Path, Path],
+    with_dates: bool,
+    product: Product,
 ) -> dict[str, str]:
     wrapper = source / source.name
     counts = Counter(path.name for path in paths)
@@ -158,6 +168,10 @@ def references(
                 aliases[old[: -len(original.suffix)] + ".gpkg"] = updated
                 aliases[old[: -len(original.suffix)] + ".GPKG"] = updated
                 aliases[old[: -len(original.suffix)] + ".fgb"] = updated
+            if product.template is SWF_2015 and final.stem == product.name:
+                for stem in (original.stem, legacy_layer_name(product.name)):
+                    for extension in (".shp", ".gdb"):
+                        aliases[stem + extension] = new_from_xml
         replacements.update(aliases)
     replacements.update(
         (quote(old, safe="/"), quote(new, safe="/"))
@@ -295,7 +309,7 @@ def finish_tree(
         if final.suffix == ".xml":
             update_xml(
                 target / final,
-                references(source, old, final, paths, with_dates),
+                references(source, old, final, paths, with_dates, product),
                 with_dates,
             )
     copy_legends(target, product)

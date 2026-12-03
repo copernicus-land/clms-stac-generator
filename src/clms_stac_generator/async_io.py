@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from pathlib import Path
 
@@ -17,9 +17,9 @@ async def run_file_work[T, **P](
         raise
 
 
-async def run_command(*args: str | Path) -> str:
+async def run_command(*args: str | Path, env: Mapping[str, str] | None = None) -> str:
     process = await asyncio.create_subprocess_exec(
-        *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+        *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=env
     )
     try:
         stdout, stderr = await process.communicate()

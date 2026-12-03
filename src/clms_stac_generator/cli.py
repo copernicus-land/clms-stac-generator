@@ -67,7 +67,7 @@ async def convert(
         main, xml, source_mtime = await prepare_tree(
             source, tree, settings.output_dir, product, settings.with_dates, inputs
         )
-        geo = await footprint(main)
+        geo = await footprint(main, xml)
         archive = await ZipMetadata.from_product(settings.zipper_bin, tree)
 
         def write_metadata() -> str:

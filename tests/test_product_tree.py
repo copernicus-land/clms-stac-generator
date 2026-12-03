@@ -1,3 +1,4 @@
+import os
 import stat
 import tempfile
 import unittest
@@ -26,9 +27,11 @@ class ProductTreeTest(unittest.IsolatedAsyncioTestCase):
             source_data = source / f"{delivery}.fgb"
             source_data.write_bytes(b"flatgeobuf fixture bytes")
             source_data.chmod(0o664)
+            source_data_mode = stat.S_IMODE(source_data.stat().st_mode)
             companion = metadata / "notes.txt"
             companion.write_text("Keep with product.")
             companion.chmod(0o660)
+            companion_mode = stat.S_IMODE(companion.stat().st_mode)
             (metadata / "iso.xml").write_text(
                 f'<metadata><file href="../{delivery}.gpkg" /></metadata>'
             )
@@ -57,7 +60,12 @@ class ProductTreeTest(unittest.IsolatedAsyncioTestCase):
                     )
                     for path in target.rglob("*"):
                         if path.is_file():
-                            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
+                            if os.name == "nt":
+                                # Windows chmod exposes a read-only flag rather
+                                # than Unix owner/group permission bits.
+                                self.assertTrue(path.stat().st_mode & stat.S_IWRITE)
+                            else:
+                                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o644)
                     stac, odata = build_documents(
                         product,
                         target,
@@ -90,5 +98,5 @@ class ProductTreeTest(unittest.IsolatedAsyncioTestCase):
                             f"/Nodes({expected})/Nodes({expected}.fgb)/$value"
                         )
                     )
-            self.assertEqual(stat.S_IMODE(source_data.stat().st_mode), 0o664)
-            self.assertEqual(stat.S_IMODE(companion.stat().st_mode), 0o660)
+            self.assertEqual(stat.S_IMODE(source_data.stat().st_mode), source_data_mode)
+            self.assertEqual(stat.S_IMODE(companion.stat().st_mode), companion_mode)

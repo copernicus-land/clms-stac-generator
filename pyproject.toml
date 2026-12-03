@@ -4,10 +4,15 @@ version = "0.1.0"
 description = "Build CDSE ingestion packages from local CLMS vector products"
 readme = "README.md"
 requires-python = ">=3.15"
-dependencies = ["pydantic-settings>=2.13"]
+dependencies = [
+    "blake3>=1.0,<2",
+    "pydantic-settings>=2.13",
+    "pyproj>=3.7,<4",
+]
 
 [project.scripts]
 clms-stac-generator = "clms_stac_generator.cli:main"
+zipper_sums = "clms_stac_generator.zipper_sums:main"
 
 [build-system]
 requires = ["setuptools>=77"]

@@ -9,3 +9,6 @@ wheels/
 # Virtual environments
 .venv
 out/
+testdata*
+
+src/clms_stac_generator/templates/hrlslf_swf_2015/legends/clms_slf_small-woody-features_2015.sld
