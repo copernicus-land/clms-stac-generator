@@ -1,4 +1,5 @@
 import asyncio
+import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
@@ -36,7 +37,9 @@ class AsyncBatchTest(unittest.IsolatedAsyncioTestCase):
             return {"path": str(source)}
 
         with (
+            tempfile.TemporaryDirectory() as temp,
             patch("clms_stac_generator.cli.convert", side_effect=convert),
+            patch("clms_stac_generator.cli.input_size", return_value=1),
             patch(
                 "clms_stac_generator.cli.source_files",
                 side_effect=lambda source, output_dir: [source / f"{source.name}.fgb"],
@@ -47,7 +50,7 @@ class AsyncBatchTest(unittest.IsolatedAsyncioTestCase):
             batch = asyncio.create_task(
                 convert_batch(
                     [first, duplicate, another, last],
-                    Settings(workers=2, with_dates=False),
+                    Settings(output_dir=Path(temp), workers=2, with_dates=False),
                     "clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1",
                 )
             )
@@ -58,5 +61,7 @@ class AsyncBatchTest(unittest.IsolatedAsyncioTestCase):
                 release.set()
             self.assertEqual(await batch, 1)
         self.assertEqual(peak, 2)
-        self.assertEqual(len(output.getvalue().splitlines()), 3)
-        self.assertIn(duplicate.name, errors.getvalue())
+        self.assertEqual(len(output.getvalue().splitlines()), 5)
+        self.assertIn(duplicate.name, output.getvalue())
+        self.assertIn("STATUS:FAILED", output.getvalue())
+        self.assertEqual(errors.getvalue(), "")

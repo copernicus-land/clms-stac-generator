@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
     output_dir: Path = Path("out")
+    legend_folder: Path | None = None
+    report_csv: Path | None = None
+    json_output: bool = False
     with_dates: bool = False
     zipper_bin: str = DEFAULT_ZIPPER_BIN
     workers: PositiveInt = 2

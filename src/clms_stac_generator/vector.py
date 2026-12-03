@@ -135,8 +135,7 @@ def resolve_crs(coordinate_system: dict, path: Path, xml: Path | None = None) ->
             # elsewhere in the metadata or the EPSG number in a filename.
             codes = root.findall(
                 ".//{http://www.isotc211.org/2005/gmd}referenceSystemInfo"
-                "//{http://www.isotc211.org/2005/gmd}code/"
-                "{http://www.isotc211.org/2005/gco}CharacterString"
+                "//{http://www.isotc211.org/2005/gmd}code/*"
             )
             matches = set()
             for node in codes:

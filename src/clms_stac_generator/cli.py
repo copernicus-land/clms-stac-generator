@@ -6,17 +6,19 @@ import os
 import sys
 import tarfile
 from collections.abc import Sequence
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import BinaryIO
 
-from pydantic import ValidationError
-
 from .async_io import run_file_work
 from .config import Settings
 from .metadata import ZipMetadata, build_documents, utc_timestamp
-from .product_tree import VECTOR_SUFFIXES, identify_product, prepare_tree, source_files
+from .product_tree import (
+    VECTOR_SUFFIXES, external_legend_files, identify_product, prepare_tree, source_files,
+)
+from .reporting import BatchReporter
 from .templates import PRODUCT_TYPES, TEMPLATES, Product, normalize_name
 from .vector import footprint
 
@@ -60,12 +62,15 @@ async def convert(
     destination = settings.output_dir / f"{product.name}.tar"
     if os.path.lexists(destination):
         raise FileExistsError(f"Output already exists: {destination}")
+    if settings.legend_folder is not None:
+        external_legend_files(settings.legend_folder, product.template.year)
     with TemporaryDirectory(prefix="stac-clms-") as temp:
         workdir = Path(temp)
         tree = workdir / product.name
         tree.mkdir()
         main, xml, source_mtime = await prepare_tree(
-            source, tree, settings.output_dir, product, settings.with_dates, inputs
+            source, tree, settings.output_dir, product, settings.with_dates, inputs,
+            settings.legend_folder,
         )
         geo = await footprint(main, xml)
         archive = await ZipMetadata.from_product(settings.zipper_bin, tree)
@@ -97,30 +102,59 @@ async def convert_batch(
     slots = asyncio.Semaphore(settings.workers)
     destinations: dict[str, asyncio.Lock] = {}
 
-    async def convert_one(source: Path, product: Product, inputs: list[Path]) -> bool:
-        try:
-            # Keep input order for deliveries that resolve to the same TAR path.
-            async with destinations.setdefault(product.name, asyncio.Lock()), slots:
-                result = await convert(source, product, settings, inputs)
-        except (OSError, ValueError, SyntaxError, tarfile.TarError) as exc:
-            print(f"{source.name}: {exc}", file=sys.stderr)
-            return False
-        print(json.dumps(result, ensure_ascii=False), flush=True)
-        return True
-
-    failed = False
-    tasks = []
-    async with asyncio.TaskGroup() as batch:
-        for source in products:
+    with BatchReporter(
+        products, settings.output_dir, product_type, settings.report_csv, settings.json_output,
+    ) as reporter:
+        async def convert_one(index: int, source: Path, product: Product, inputs: list[Path]) -> bool:
             try:
-                inputs = await run_file_work(source_files, source, settings.output_dir)
-                product = identify_product(inputs, product_type, settings.with_dates)
-            except (OSError, ValueError) as exc:
-                print(f"{source.name}: {exc}", file=sys.stderr)
-                failed = True
-            else:
-                tasks.append(batch.create_task(convert_one(source, product, inputs)))
-    return int(failed or not all(task.result() for task in tasks))
+                # Keep input order for deliveries that resolve to the same TAR path.
+                async with destinations.setdefault(product.name, asyncio.Lock()), slots:
+                    reporter.start(index)
+                    result = await convert(source, product, settings, inputs)
+            except asyncio.CancelledError:
+                reporter.finish(index, "CANCELLED", error=asyncio.CancelledError("Batch interrupted"))
+                raise
+            except Exception as exc:
+                reporter.finish(index, "FAILED", error=exc)
+                return False
+            reporter.finish(index, "SUCCESS", result=result)
+            return True
+
+        failed = False
+        tasks = []
+        ticker = asyncio.create_task(reporter.live_updates()) if reporter.is_tty else None
+        try:
+            async with asyncio.TaskGroup() as batch:
+                for index, source in enumerate(products):
+                    reporter.begin(index)
+                    try:
+                        inputs = await run_file_work(source_files, source, settings.output_dir)
+                        inputs = [path for path in inputs if path.resolve() != reporter.path]
+                        product = identify_product(inputs, product_type, settings.with_dates)
+                        reporter.identify(index, product, len(inputs), 0)
+                        reporter.jobs[index].input_size_bytes = input_size(inputs)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception as exc:
+                        reporter.finish(index, "FAILED", error=exc)
+                        failed = True
+                    else:
+                        tasks.append(batch.create_task(convert_one(index, source, product, inputs)))
+                reporter.discovery_complete = True
+        except BaseException:
+            reporter.cancel_unfinished()
+            raise
+        finally:
+            if ticker is not None:
+                ticker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await ticker
+            reporter.summary()
+        return int(failed or not all(task.result() for task in tasks))
+
+
+def input_size(inputs: list[Path]) -> int:
+    return sum(path.stat().st_size for path in inputs)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -140,7 +174,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--output-dir", type=Path, help="Override OUTPUT_DIR (default: out)"
     )
     parser.add_argument(
+        "--legend-folder", type=Path,
+        help="Folder containing .qml, .sld and .lyrx files to use instead of bundled legends",
+    )
+    parser.add_argument(
         "--workers", type=int, help="Maximum products in progress (default: 2)"
+    )
+    parser.add_argument(
+        "--report-csv", type=Path,
+        help="Detailed CSV report path (default: timestamped report in the output directory)",
+    )
+    parser.add_argument(
+        "--json", dest="json_output", action="store_true", default=None,
+        help="Emit success records as NDJSON on stdout; send readable progress to stderr",
     )
     parser.add_argument(
         "--with-dates",
@@ -160,11 +206,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not source.is_dir():
             parser.error(f"Input directory does not exist: {source}")
         settings.output_dir = settings.output_dir.resolve()
+        if settings.legend_folder is not None:
+            settings.legend_folder = settings.legend_folder.absolute()
+            external_legend_files(settings.legend_folder)
         entries = sorted(source.iterdir())
         subdirs = [
             path
             for path in entries
             if path.is_dir() and path.resolve() != settings.output_dir
+            and path.resolve() != settings.legend_folder
         ]
         if (
             any(
@@ -182,10 +232,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         if not products:
             parser.error(f"No product directories in {source}")
         settings.output_dir.mkdir(parents=True, exist_ok=True)
-    except (OSError, ValidationError) as exc:
+    except (OSError, ValueError) as exc:
         parser.error(str(exc))
 
     try:
         return asyncio.run(convert_batch(products, settings, args.product_type))
     except KeyboardInterrupt:
         return 130
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))

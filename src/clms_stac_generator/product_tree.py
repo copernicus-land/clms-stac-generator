@@ -8,8 +8,7 @@ from urllib.parse import quote
 
 from .async_io import run_file_work
 from .templates import PRODUCT_TYPES, Product, detect_product, normalize_name
-from .templates.hrlslf_swf_2015.template import TEMPLATE as SWF_2015
-from .templates.hrlslf_swf_2015.template import legacy_layer_name
+from .templates.hrlslf_swf_vec.template import legacy_layer_name
 from .vector import conversion_layers, convert_layer, is_urban_mask
 
 STYLE_SUFFIXES = {".sld", ".qml", ".lyrx"}
@@ -124,8 +123,36 @@ def primary_file(
     raise ValueError(f"Ambiguous {label}: {', '.join(map(str, candidates))}")
 
 
-def copy_legends(target: Path, product: Product) -> None:
+def external_legend_files(folder: Path, year: int | None = None) -> list[Path]:
+    if folder.is_symlink():
+        raise ValueError(f"Symbolic link in legend folder: {folder}")
+    if not folder.is_dir():
+        raise ValueError(f"Legend folder does not exist: {folder}")
+    if year is not None and (folder / str(year)).exists():
+        return external_legend_files(folder / str(year))
+    paths = sorted(path for path in folder.iterdir() if path.suffix.lower() in STYLE_SUFFIXES)
+    if not paths and year is None:
+        year_folders = [folder / str(value) for value in (2015, 2018, 2021) if (folder / str(value)).exists()]
+        if year_folders:
+            return [path for child in year_folders for path in external_legend_files(child)]
+    if not paths:
+        label = f" for year {year}" if year is not None else ""
+        raise ValueError(f"No .qml, .sld or .lyrx legend files{label} in {folder}")
+    for path in paths:
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"Expected a regular legend file: {path}")
+    return paths
+
+
+def copy_legends(target: Path, product: Product, legend_folder: Path | None = None) -> None:
     template = product.template
+    if legend_folder is not None:
+        resources = external_legend_files(legend_folder, template.year)
+        folder = target / template.legend_dir
+        folder.mkdir(exist_ok=True)
+        for resource in resources:
+            shutil.copy2(resource, folder / resource.name)
+        return
     resources = sorted(template.legends.iterdir(), key=lambda path: path.name)
     if not resources:
         raise ValueError(
@@ -168,10 +195,21 @@ def references(
                 aliases[old[: -len(original.suffix)] + ".gpkg"] = updated
                 aliases[old[: -len(original.suffix)] + ".GPKG"] = updated
                 aliases[old[: -len(original.suffix)] + ".fgb"] = updated
-            if product.template is SWF_2015 and final.stem == product.name:
+            if product.template.short_name == "slf-swf" and product.template.year == 2015 and final.stem == product.name:
                 for stem in (original.stem, legacy_layer_name(product.name)):
                     for extension in (".shp", ".gdb"):
                         aliases[stem + extension] = new_from_xml
+            if product.template.short_name == "slf-swf" and product.template.year == 2018 and final.stem == product.name:
+                match = product.template.pattern.fullmatch(product.name)
+                assert match is not None
+                for epsg in {match["epsg"], str(int(match["epsg"]))}:
+                    aliases[f"{match['cell']}_SWF_2018_VEC_eu_{epsg}.gdb"] = new_from_xml
+        if counts[original.name] == 1 and product.template.short_name == "slf-swf":
+            # Update product identifiers as well as file references. Leave
+            # unrelated ISO metadata UUIDs and dataset titles unchanged.
+            original_name = original.stem.removesuffix(".gdb")
+            if same_product(original_name, product):
+                aliases[original_name] = product.name
         replacements.update(aliases)
     replacements.update(
         (quote(old, safe="/"), quote(new, safe="/"))
@@ -231,6 +269,7 @@ async def prepare_tree(
     product: Product,
     with_dates: bool,
     inputs: list[Path],
+    legend_folder: Path | None = None,
 ) -> tuple[Path, Path, float]:
     primary_inputs = [
         path
@@ -290,7 +329,7 @@ async def prepare_tree(
             await run_file_work(shutil.copy2, original, path)
         paths[original] = final
 
-    mtime = await run_file_work(finish_tree, source, target, product, with_dates, paths)
+    mtime = await run_file_work(finish_tree, source, target, product, with_dates, paths, legend_folder)
     return target / main, target / xml, mtime
 
 
@@ -300,6 +339,7 @@ def finish_tree(
     product: Product,
     with_dates: bool,
     paths: dict[Path, Path],
+    legend_folder: Path | None = None,
 ) -> float:
     if product.template.requires_mask and not any(
         is_urban_mask(path.stem) for path in target.rglob("*.fgb")
@@ -312,7 +352,7 @@ def finish_tree(
                 references(source, old, final, paths, with_dates, product),
                 with_dates,
             )
-    copy_legends(target, product)
+    copy_legends(target, product, legend_folder)
     # Zipper includes file modes in the ZIP headers. Match regular data files
     # as extracted by the upload pipeline, independent of the input umask.
     for path in target.rglob("*"):

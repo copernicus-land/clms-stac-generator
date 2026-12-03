@@ -3,6 +3,7 @@ import json
 import shutil
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from pyproj import CRS, Transformer
@@ -61,6 +62,12 @@ class VectorCrsTest(unittest.IsolatedAsyncioTestCase):
             write_xml(xml)
             definition = legacy_crs()
             self.assertIsNone(CRS.from_json_dict(definition).to_authority(min_confidence=100))
+            self.assertEqual(resolve_crs({"projjson": definition}, Path("data.fgb"), xml), "EPSG:3035")
+            root = ET.parse(xml)
+            for node in root.findall(".//{http://www.isotc211.org/2005/gmd}code/*"):
+                node.tag = "{http://www.isotc211.org/2005/gmx}Anchor"
+                node.text = "EPSG:3035"
+            root.write(xml, encoding="utf-8", xml_declaration=True)
             self.assertEqual(resolve_crs({"projjson": definition}, Path("data.fgb"), xml), "EPSG:3035")
             # A different false easting must not be relabelled as EPSG:3035.
             wrong = copy.deepcopy(definition)
