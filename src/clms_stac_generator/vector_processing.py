@@ -1,3 +1,10 @@
+"""Inspect and convert vectors, resolve CRS, and calculate STAC footprints.
+
+Run GDAL to inspect layers and convert them to FlatGeobuf. Resolve the CRS from
+the vector definition or compatible XML metadata, then calculate geographic
+geometry and a bounding box for the JSON builder.
+"""
+
 import json
 import math
 import os
@@ -9,7 +16,7 @@ from tempfile import TemporaryDirectory
 from pyproj import CRS, datadir
 from pyproj.exceptions import CRSError
 
-from .async_io import run_command
+from .async_tasks import run_command
 
 
 async def run_gdal(*args: str | Path) -> str:

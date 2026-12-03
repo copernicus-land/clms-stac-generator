@@ -1,7 +1,13 @@
+"""Configure the Urban Atlas Street Tree Layer and its required Urban Mask.
+
+Define filename recognition, static dataset metadata, legends, and WMS settings.
+Mark the Urban Mask as required so both vectors are prepared and packaged.
+"""
+
 import re
 from importlib.resources import files
 
-from ..model import OPTIONAL_DATE, UA_COMPONENT, UA_TAIL, Template
+from ..template_model import OPTIONAL_DATE, UA_COMPONENT, UA_TAIL, Template
 
 DATASET = "clms_ua_street-tree-layer_europe_V005ha_3yearly_v1"
 

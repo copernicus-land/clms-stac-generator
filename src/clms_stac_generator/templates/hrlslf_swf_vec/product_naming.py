@@ -1,8 +1,12 @@
-"""Canonical product names for the shared SWF vector template."""
+"""Normalize SWF delivery names into canonical CLMS product filenames.
+
+Recognize legacy and canonical names for supported SWF years and standardize
+cell, CRS, version, revision, and date fields for consistent package naming.
+"""
 
 import re
 
-from ..model import OPTIONAL_DATE
+from ..template_model import OPTIONAL_DATE
 
 CELL = r"(?:E\d{2}N\d{2}|[A-Z]{2}\d{3}|[A-Z]{2})"
 MODERN = re.compile(

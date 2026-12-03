@@ -1,7 +1,13 @@
+"""Configure the Urban Atlas land-cover and land-use change template.
+
+Define filename recognition and static dataset values for the 2018-2021 change
+product, including coverage, catalogue identifiers, legends, and WMS settings.
+"""
+
 import re
 from importlib.resources import files
 
-from ..model import OPTIONAL_DATE, UA_COMPONENT, UA_TAIL, Template
+from ..template_model import OPTIONAL_DATE, UA_COMPONENT, UA_TAIL, Template
 
 DATASET = "clms_ua_land-cover-land-use-change_europe_V010ha_3yearly_v1"
 

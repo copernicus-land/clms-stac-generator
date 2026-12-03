@@ -11,7 +11,7 @@ dependencies = [
 ]
 
 [project.scripts]
-clms-stac-generator = "clms_stac_generator.cli:main"
+clms-stac-generator = "clms_stac_generator.package_generator:main"
 zipper_sums = "clms_stac_generator.zipper_sums:main"
 
 [build-system]

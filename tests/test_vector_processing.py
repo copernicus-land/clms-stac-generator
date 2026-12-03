@@ -1,3 +1,5 @@
+"""Verify CRS resolution, XML fallbacks, and compatibility checks for vector geometry."""
+
 import copy
 import json
 import shutil
@@ -8,7 +10,7 @@ from pathlib import Path
 
 from pyproj import CRS, Transformer
 
-from clms_stac_generator.vector import footprint, resolve_crs, run_gdal
+from clms_stac_generator.vector_processing import footprint, resolve_crs, run_gdal
 
 
 def legacy_crs() -> dict:

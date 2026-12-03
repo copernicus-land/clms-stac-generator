@@ -1,3 +1,10 @@
+"""Build STAC Item and OData product JSON from prepared product files.
+
+Combine template values, geometry, assets, download links, and checksums into
+Python dictionaries that the package generator writes as JSON. ZipMetadata
+provides the downloadable ZIP size and checksums without saving a ZIP file.
+"""
+
 import hashlib
 import mimetypes
 import re
@@ -7,11 +14,11 @@ from pathlib import Path
 from urllib.parse import quote
 from uuid import UUID, uuid5
 
-from .async_io import run_command, run_file_work
-from .config import BRAND_ID
+from .async_tasks import run_command, run_file_work
+from .settings import BRAND_ID
 from .templates import Product
-from .vector import is_urban_mask
-from .wms import build_wms_link
+from .vector_processing import is_urban_mask
+from .wms_links import build_wms_link
 from .zipper_sums import zip_sums
 
 CDSE_PRODUCTS = "https://download.dataspace.copernicus.eu/odata/v1/Products"
@@ -244,6 +251,7 @@ def build_documents(
         "datetime": nominal,
         "start_datetime": start,
         "end_datetime": end,
+        **({"description": template.description} if template.description is not None else {}),
         "proj:code": crs,
         "product:uuid": product_uuid,
         "storage:schemes": STORAGE_SCHEMES,

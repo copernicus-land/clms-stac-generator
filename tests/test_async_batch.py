@@ -1,3 +1,5 @@
+"""Verify concurrent product scheduling, duplicate outputs, and batch failures."""
+
 import asyncio
 import tempfile
 import unittest
@@ -6,8 +8,8 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 
-from clms_stac_generator.cli import convert_batch
-from clms_stac_generator.config import Settings
+from clms_stac_generator.package_generator import convert_batch
+from clms_stac_generator.settings import Settings
 
 
 class AsyncBatchTest(unittest.IsolatedAsyncioTestCase):
@@ -38,10 +40,10 @@ class AsyncBatchTest(unittest.IsolatedAsyncioTestCase):
 
         with (
             tempfile.TemporaryDirectory() as temp,
-            patch("clms_stac_generator.cli.convert", side_effect=convert),
-            patch("clms_stac_generator.cli.input_size", return_value=1),
+            patch("clms_stac_generator.package_generator.convert", side_effect=convert),
+            patch("clms_stac_generator.package_generator.input_size", return_value=1),
             patch(
-                "clms_stac_generator.cli.source_files",
+                "clms_stac_generator.package_generator.source_files",
                 side_effect=lambda source, output_dir: [source / f"{source.name}.fgb"],
             ),
             redirect_stdout(StringIO()) as output,

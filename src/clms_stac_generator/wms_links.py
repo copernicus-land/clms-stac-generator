@@ -1,6 +1,12 @@
+"""Build optional WMS preview links for STAC Items.
+
+Select the product template layer or configured SWF layer, validate the service
+URL, and return a WMS link dictionary. Omit the link when no layer is configured.
+"""
+
 from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from .config import CDSE_WMS_URL, SWF_WMS_LAYER, SWF_WMS_URL
+from .settings import CDSE_WMS_URL, SWF_WMS_LAYER, SWF_WMS_URL
 from .templates import Product
 
 

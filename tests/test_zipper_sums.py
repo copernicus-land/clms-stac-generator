@@ -1,3 +1,5 @@
+"""Verify streaming ZIP sizes and checksums against the expected ZIP format."""
+
 import io
 import os
 import struct
@@ -7,7 +9,7 @@ import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
-from clms_stac_generator.metadata import ZipMetadata
+from clms_stac_generator.json_builder import ZipMetadata
 from clms_stac_generator.zipper_sums import (
     UINT32_MAX,
     central_header,
@@ -97,7 +99,7 @@ class ZipperSumsTest(unittest.IsolatedAsyncioTestCase):
         with tempfile.TemporaryDirectory() as temp:
             tree = Path(temp) / "product"
             tree.mkdir()
-            with patch("clms_stac_generator.metadata.run_command", side_effect=AssertionError("External command used")):
+            with patch("clms_stac_generator.json_builder.run_command", side_effect=AssertionError("External command used")):
                 result = await ZipMetadata.from_product("builtin", tree)
             self.assertEqual((result.size, result.md5, result.blake3), REFERENCE_CASES[0][1])
             self.assertEqual({c["Algorithm"] for c in result.checksums}, {"MD5", "BLAKE3"})

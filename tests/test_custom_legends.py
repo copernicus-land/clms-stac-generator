@@ -1,3 +1,5 @@
+"""Verify custom legend selection, validation, and inclusion in product packages."""
+
 import hashlib
 import io
 import json
@@ -7,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from clms_stac_generator.cli import convert, main
-from clms_stac_generator.config import Settings
-from clms_stac_generator.product_tree import external_legend_files, identify_product, source_files
+from clms_stac_generator.package_generator import convert, main
+from clms_stac_generator.settings import Settings
+from clms_stac_generator.product_preparation import external_legend_files, identify_product, source_files
 from clms_stac_generator.templates.hrlslf_swf_vec.template import DATASET
 
 NAME = "swf_2015_vec_BE053_3035_v012"
@@ -32,7 +34,7 @@ class CustomLegendsTest(unittest.IsolatedAsyncioTestCase):
             inputs = source_files(source, output)
             product = identify_product(inputs, DATASET, False)
             settings = Settings(output_dir=output, legend_folder=legends, zipper_bin="builtin")
-            with patch("clms_stac_generator.cli.footprint", return_value=(
+            with patch("clms_stac_generator.package_generator.footprint", return_value=(
                 "EPSG:3035", {"type": "Point", "coordinates": [4, 50]}, [4, 50, 4, 50],
             )):
                 result = await convert(source, product, settings, inputs)
@@ -67,7 +69,7 @@ class CustomLegendsTest(unittest.IsolatedAsyncioTestCase):
                 if folder.name == "empty":
                     folder.mkdir()
                     (folder / "notes.txt").write_text("No styles")
-                with self.subTest(folder=folder), patch("sys.stderr", io.StringIO()), patch("clms_stac_generator.cli.convert_batch") as batch:
+                with self.subTest(folder=folder), patch("sys.stderr", io.StringIO()), patch("clms_stac_generator.package_generator.convert_batch") as batch:
                     with self.assertRaises(SystemExit) as error:
                         main([str(source), "--product-type", DATASET, "--legend-folder", str(folder), "--output-dir", str(root / "out")])
                     self.assertEqual(error.exception.code, 2)

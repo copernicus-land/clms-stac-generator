@@ -1,3 +1,10 @@
+"""Define runtime settings, service URLs, and shared CDSE identifiers.
+
+Load defaults and environment variables for output paths, worker count, legends,
+CSV reporting, and ZIP checksum calculation. Command-line values override these
+settings when the package generator starts.
+"""
+
 import platform
 import sys
 from pathlib import Path

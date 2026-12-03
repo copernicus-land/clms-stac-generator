@@ -1,9 +1,14 @@
-"""One SWF vector template with year-specific coverage and legend settings."""
+"""Configure the shared SWF vector template for 2015, 2018, and 2021.
+
+Keep year-specific coverage dates, descriptions, SDI identifiers, and legend
+folders in YEAR_SETTINGS. Build the templates used to recognize products and
+populate their STAC and OData metadata.
+"""
 
 from importlib.resources import files
 
-from ..model import Template
-from .naming import canonical_pattern, canonical_swf_name
+from ..template_model import Template
+from .product_naming import canonical_pattern, canonical_swf_name
 
 DATASET = "clms_slf_small-woody-features_europe_V002ha_3yearly_v1"
 
@@ -15,6 +20,7 @@ YEAR_SETTINGS = {
         "start_year": 2014,
         "end_year": 2016,
         "sdi_id": "copernicus_v_3035_5_k_swf-2015_p_2014-2016_v01_r00",
+        "description": "High Resolution land cover characteristics for the 2015 reference year. Small woody landscape features are important vectors of biodiversity and provide information on fragmentation of habitats with a direct potential for restoration while also providing a link to hazard protection and green infrastructure, amongst others. VHR_IMAGE_2015 made available in the ESA Copernicus DWH will be the main data source for the detection of small woody features identifiable within the given image resolution. The Small Woody Features (SWFs) layer contains woody linear and patchy elements but will not be further differentiated into trees, hedges, bushes and scrub. The spatial pattern shall be limited to linear structures and isolated patches on the basis of geometric characteristics.",
         "legend_folder": "2015",
     },
     # https://sdi.eea.europa.eu/catalogue/srv/api/records/7fd9d32e-8c2f-42b2-b959-c8e12b843821
@@ -22,14 +28,16 @@ YEAR_SETTINGS = {
         "start_year": 2017,
         "end_year": 2019,
         "sdi_id": "copernicus_v_3035_5_k_swf-2018_p_2017-2019_v01_r00",
-        "legend_folder": "default",
+        "description": "High Resolution land cover characteristics for the 2018 reference year. Small woody landscape features are important vectors of biodiversity and provide information on fragmentation of habitats with a direct potential for restoration while also providing a link to hazard protection and green infrastructure, amongst others. VHR_IMAGE_2018 made available in the ESA Copernicus DWH will be the main data source for the detection of small woody features identifiable within the given image resolution. The Small Woody Features (SWFs) layer contains woody linear and patchy elements but will not be further differentiated into trees, hedges, bushes and scrub. The spatial pattern shall be limited to linear structures and isolated patches on the basis of geometric characteristics.",
+        "legend_folder": "2018-2021",
     },
     #https://sdi.eea.europa.eu/catalogue/srv/api/records/b4ca42b1-35f5-4682-9792-b6b113edf95c
     2021: {
         "start_year": 2020,
         "end_year": 2022,
         "sdi_id": "copernicus_v_3035_5_k_swf-2021_p_2021-2022_v01_r00",
-        "legend_folder": "default",
+        "description": "High Resolution land cover characteristics for the 2021 reference year. Small woody landscape features are important vectors of biodiversity and provide information on fragmentation of habitats with a direct potential for restoration while also providing a link to hazard protection and green infrastructure, amongst others. VHR_IMAGE_2021 made available in the ESA Copernicus DWH will be the main data source for the detection of small woody features identifiable within the given image resolution. The Small Woody Features (SWFs) layer contains woody linear and patchy elements but will not be further differentiated into trees, hedges, bushes and scrub. The spatial pattern shall be limited to linear structures and isolated patches on the basis of geometric characteristics.",
+        "legend_folder": "2018-2021",
     },
 }
 
@@ -54,6 +62,8 @@ def make_template(year: int) -> Template:
         mmu_label="0.02ha",
         mapping_width=30,
         legend_dir="legends",
+        description=settings["description"]
+
     )
 
 

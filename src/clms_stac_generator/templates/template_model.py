@@ -1,3 +1,10 @@
+"""Define the shared data model and filename patterns for dataset templates.
+
+Template stores the static dataset values used by product identification,
+file preparation, legends, and JSON generation, including optional descriptions
+and temporal coverage overrides.
+"""
+
 import re
 from dataclasses import dataclass
 from importlib.resources.abc import Traversable
@@ -30,3 +37,4 @@ class Template:
     legend_dir: str = "legend"
     requires_mask: bool = False
     end_year: int | None = None
+    description: str | None = None

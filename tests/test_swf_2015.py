@@ -1,3 +1,5 @@
+"""Verify SWF 2015 naming, bundled styles, and packaged metadata."""
+
 import json
 import tarfile
 import tempfile
@@ -7,10 +9,10 @@ from pathlib import Path
 from unittest.mock import patch
 from uuid import NAMESPACE_URL, uuid5
 
-from clms_stac_generator.cli import convert
-from clms_stac_generator.config import Settings
-from clms_stac_generator.metadata import ZipMetadata
-from clms_stac_generator.product_tree import identify_product, source_files
+from clms_stac_generator.package_generator import convert
+from clms_stac_generator.settings import Settings
+from clms_stac_generator.json_builder import ZipMetadata
+from clms_stac_generator.product_preparation import identify_product, source_files
 from clms_stac_generator.templates import PRODUCT_TYPES, detect_product
 from clms_stac_generator.templates.hrlslf_swf_vec.template import DATASET, TEMPLATES_BY_YEAR
 
@@ -88,7 +90,7 @@ class Swf2015Test(unittest.IsolatedAsyncioTestCase):
                 [3, 50, 4, 51],
             )
             with (
-                patch("clms_stac_generator.cli.footprint", return_value=geo),
+                patch("clms_stac_generator.package_generator.footprint", return_value=geo),
                 patch.object(
                     ZipMetadata, "from_product",
                     return_value=ZipMetadata(42, "0" * 32, "0" * 64, "2026-12-02T00:00:00Z"),

@@ -1,3 +1,10 @@
+"""Prepare the product folder that will be included in the output TAR.
+
+Discover and identify inputs, copy or convert vectors to FlatGeobuf, apply
+canonical filenames, update XML references, and copy the selected legend files.
+Work on staged copies so the original delivery is preserved.
+"""
+
 import os
 import re
 import shutil
@@ -6,10 +13,10 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
-from .async_io import run_file_work
+from .async_tasks import run_file_work
 from .templates import PRODUCT_TYPES, Product, detect_product, normalize_name
 from .templates.hrlslf_swf_vec.template import legacy_layer_name
-from .vector import conversion_layers, convert_layer, is_urban_mask
+from .vector_processing import conversion_layers, convert_layer, is_urban_mask
 
 STYLE_SUFFIXES = {".sld", ".qml", ".lyrx"}
 VECTOR_SUFFIXES = {".fgb", ".gpkg"}

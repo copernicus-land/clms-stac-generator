@@ -1,11 +1,18 @@
+"""Register dataset templates and identify products from their filenames.
+
+Select supported templates, normalize legacy names and date suffixes, and
+extract year, version, cell, and region details. Assign a stable product UUID
+from the canonical product name for use throughout packaging and JSON output.
+"""
+
 import re
 from dataclasses import dataclass
 from datetime import date
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from .hrlslf_swf_vec.template import DATASET as SWF_DATASET, TEMPLATES_BY_YEAR as SWF_TEMPLATES
-from .hrlslf_swf_vec.naming import canonical_swf_name
-from .model import Template
+from .hrlslf_swf_vec.product_naming import canonical_swf_name
+from .template_model import Template
 from .pa_lcu.template import TEMPLATE as PA_LCU
 from .pa_lcu.template import canonical_delivery_name
 from .ua_lcu.template import TEMPLATE_2018 as UA_LCU_2018

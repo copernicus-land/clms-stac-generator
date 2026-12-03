@@ -1,3 +1,5 @@
+"""Verify staged filenames, XML references, file modes, and generated asset links."""
+
 import os
 import stat
 import tempfile
@@ -5,8 +7,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from clms_stac_generator.metadata import ZipMetadata, build_documents
-from clms_stac_generator.product_tree import (
+from clms_stac_generator.json_builder import ZipMetadata, build_documents
+from clms_stac_generator.product_preparation import (
     identify_product,
     prepare_tree,
     source_files,
@@ -85,6 +87,7 @@ class ProductTreeTest(unittest.IsolatedAsyncioTestCase):
                         f"2021/01/01/{expected}"
                     )
                     asset = stac["assets"]["data"]
+                    self.assertNotIn("description", stac["properties"])
                     self.assertEqual(
                         stac["links"][1]["wms:layers"], ["PA_LCU_2021_VECTOR"]
                     )

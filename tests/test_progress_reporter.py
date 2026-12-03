@@ -1,3 +1,5 @@
+"""Verify readable progress, CSV details, failure reasons, ETA, and cancellation."""
+
 import asyncio
 import csv
 import io
@@ -7,9 +9,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from clms_stac_generator.cli import convert_batch, main
-from clms_stac_generator.config import Settings
-from clms_stac_generator.reporting import BatchReporter, duration_label
+from clms_stac_generator.package_generator import convert_batch, main
+from clms_stac_generator.settings import Settings
+from clms_stac_generator.progress_reporter import BatchReporter, duration_label
 from clms_stac_generator.templates import detect_product
 from clms_stac_generator.templates.hrlslf_swf_vec.template import DATASET
 
@@ -59,7 +61,7 @@ class ReportingTest(unittest.IsolatedAsyncioTestCase):
                 return result_for(product, settings)
 
             console, errors = io.StringIO(), io.StringIO()
-            with patch("clms_stac_generator.cli.convert", side_effect=convert), patch("sys.stdout", console), patch("sys.stderr", errors):
+            with patch("clms_stac_generator.package_generator.convert", side_effect=convert), patch("sys.stdout", console), patch("sys.stderr", errors):
                 status = await convert_batch([good, bad, unknown], Settings(output_dir=output), DATASET)
             self.assertEqual(status, 1)
             reports = list(output.glob("conversion_report_*.csv"))
@@ -100,7 +102,7 @@ class ReportingTest(unittest.IsolatedAsyncioTestCase):
 
             stdout, stderr = io.StringIO(), io.StringIO()
             settings = Settings(output_dir=root / "out", report_csv=root / "detail.csv", json_output=True)
-            with patch("clms_stac_generator.cli.convert", side_effect=convert), patch("sys.stdout", stdout), patch("sys.stderr", stderr):
+            with patch("clms_stac_generator.package_generator.convert", side_effect=convert), patch("sys.stdout", stdout), patch("sys.stderr", stderr):
                 self.assertEqual(await convert_batch([good, bad], settings, DATASET), 1)
             records = [json.loads(line) for line in stdout.getvalue().splitlines()]
             self.assertEqual(len(records), 1)
@@ -116,7 +118,7 @@ class ReportingTest(unittest.IsolatedAsyncioTestCase):
             source = delivery(root, NAMES[0])
             report = root / "existing.csv"
             report.write_text("keep this report")
-            with patch("clms_stac_generator.cli.convert") as convert:
+            with patch("clms_stac_generator.package_generator.convert") as convert:
                 with self.assertRaisesRegex(FileExistsError, "CSV report already exists"):
                     await convert_batch([source], Settings(output_dir=root / "out", report_csv=report), DATASET)
                 convert.assert_not_called()
@@ -133,7 +135,7 @@ class ReportingTest(unittest.IsolatedAsyncioTestCase):
                 seen.extend(inputs)
                 return result_for(product, settings)
 
-            with patch("clms_stac_generator.cli.convert", side_effect=convert), patch("sys.stdout", io.StringIO()):
+            with patch("clms_stac_generator.package_generator.convert", side_effect=convert), patch("sys.stdout", io.StringIO()):
                 self.assertEqual(await convert_batch([source], settings, DATASET), 0)
             self.assertEqual({p.suffix for p in seen}, {".fgb", ".xml"})
             self.assertEqual(len(read_report(settings.report_csv)), 1)
@@ -149,7 +151,7 @@ class ReportingTest(unittest.IsolatedAsyncioTestCase):
                 entered.set()
                 await asyncio.Event().wait()
 
-            with patch("clms_stac_generator.cli.convert", side_effect=convert), patch("sys.stdout", io.StringIO()):
+            with patch("clms_stac_generator.package_generator.convert", side_effect=convert), patch("sys.stdout", io.StringIO()):
                 task = asyncio.create_task(convert_batch(sources, settings, DATASET))
                 await asyncio.wait_for(entered.wait(), 3)
                 task.cancel()
@@ -210,7 +212,7 @@ class ProgressFormatTest(unittest.TestCase):
             console = io.StringIO()
             with (
                 patch("sys.stdout", console),
-                patch("clms_stac_generator.cli.footprint", return_value=("EPSG:3035", {"type": "Point", "coordinates": [4, 50]}, [4, 50, 4, 50])),
+                patch("clms_stac_generator.package_generator.footprint", return_value=("EPSG:3035", {"type": "Point", "coordinates": [4, 50]}, [4, 50, 4, 50])),
             ):
                 self.assertEqual(main([
                     str(source), "--product-type", DATASET, "--output-dir", str(root / "out"),

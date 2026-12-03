@@ -1,4 +1,9 @@
-"""Compact terminal progress and a flushed, per-product CSV report."""
+"""Display compact batch progress and write detailed per-product CSV reports.
+
+Track product status, elapsed time, and estimated remaining batch time. Flush
+completed records to CSV with output metrics and full failure reasons; keep
+optional machine-readable JSON separate from terminal progress.
+"""
 
 import asyncio
 import csv

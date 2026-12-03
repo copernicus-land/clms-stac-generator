@@ -1,7 +1,13 @@
+"""Configure Urban Atlas land-cover and land-use templates for 2018 and 2021.
+
+Define filename patterns, coverage, catalogue identifiers, legends, and WMS
+layers used to identify products and build their output metadata.
+"""
+
 import re
 from importlib.resources import files
 
-from ..model import OPTIONAL_DATE, UA_COMPONENT, UA_TAIL, Template
+from ..template_model import OPTIONAL_DATE, UA_COMPONENT, UA_TAIL, Template
 
 DATASET = "clms_ua_land-cover-land-use_europe_V025ha_3yearly_v1"
 EODATA_DATASET = f"CLMS/land_cover_use_in_priority_areas/urban_atlas/{DATASET}"

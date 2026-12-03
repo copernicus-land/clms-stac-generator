@@ -1,7 +1,13 @@
+"""Configure Protected Areas land-cover and land-use product metadata.
+
+Define filename recognition, catalogue identifiers, coverage, legends, and WMS
+settings. Normalize delivery filenames to the Protected Areas catalogue format.
+"""
+
 import re
 from importlib.resources import files
 
-from ..model import OPTIONAL_DATE, UA_COMPONENT, Template
+from ..template_model import OPTIONAL_DATE, UA_COMPONENT, Template
 
 DATASET = "clms_pa_land-cover-land-use_europe_V05ha_3yearly_v1"
 

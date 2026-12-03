@@ -1,3 +1,10 @@
+"""Run blocking file operations and external commands from asynchronous tasks.
+
+Move file work to worker threads and capture subprocess output and errors.
+Handle cancellation so temporary files are not removed while still in use,
+and stop subprocesses when their task is cancelled.
+"""
+
 import asyncio
 from collections.abc import Callable, Mapping
 from contextlib import suppress

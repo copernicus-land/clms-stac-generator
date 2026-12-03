@@ -1,5 +1,30 @@
 # CLMS STAC Generator
 
+## Python file guide
+
+Application files are in `src/clms_stac_generator/`. Each Python file starts
+with a description of its purpose.
+
+| File | Purpose |
+| --- | --- |
+| `package_generator.py` (previously `cli.py`) | Read command-line arguments, run the conversion batch, and create TAR packages. |
+| `json_builder.py` (previously `metadata.py`) | Build STAC and OData JSON, assets, links, and ZIP checksum metadata. |
+| `product_preparation.py` (previously `product_tree.py`) | Discover inputs, stage vectors and XML, apply filenames, and copy legends. |
+| `vector_processing.py` (previously `vector.py`) | Inspect and convert vectors, resolve CRS, and calculate geometry and bounding boxes. |
+| `progress_reporter.py` (previously `reporting.py`) | Show progress and ETA, and save detailed CSV results and failure reasons. |
+| `settings.py` (previously `config.py`) | Define defaults, environment settings, service URLs, and shared identifiers. |
+| `async_tasks.py` (previously `async_io.py`) | Run file operations and external commands with cancellation handling. |
+| `wms_links.py` (previously `wms.py`) | Build optional WMS preview links for STAC. |
+| `zipper_sums.py` | Calculate ZIP size, MD5, and BLAKE3 without saving a ZIP. |
+| `templates/__init__.py` | Register templates, identify products, and assign stable UUIDs. |
+| `templates/template_model.py` (previously `model.py`) | Define the shared dataset template fields, including description. |
+| `templates/<dataset>/template.py` | Define static metadata, filename patterns, coverage, and legends for a dataset. |
+| `templates/hrlslf_swf_vec/product_naming.py` (previously `naming.py`) | Normalize legacy SWF filenames to canonical CLMS product names. |
+| `__init__.py` files | Define Python packages and describe their contents. |
+
+The command remains `uv run clms-stac-generator ...`. After updating this
+checkout, run `uv sync` to refresh its installed command entry point.
+
 ## Input
 
 `INPUT` is a local product directory or a parent directory whose immediate
@@ -89,7 +114,7 @@ Protected Areas deliveries named `CLMS_PA_LCUC_…` use the catalogue name
 `CLMS_PA-LCU_…` in the output.
 
 SWF can include a WMS preview link when its layer is set in
-[`config.py`](src/clms_stac_generator/config.py).
+[`settings.py`](src/clms_stac_generator/settings.py).
 
 ### SWF 2015, 2018 and 2021 in one batch
 

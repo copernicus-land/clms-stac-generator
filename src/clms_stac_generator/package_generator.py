@@ -1,3 +1,10 @@
+"""Run the command-line conversion workflow and create one TAR per product.
+
+Parse arguments, schedule concurrent products, prepare their files, build JSON
+documents, and archive the results. Report each success or failure through the
+progress reporter; existing output packages are preserved.
+"""
+
 import argparse
 import asyncio
 import hashlib
@@ -12,15 +19,15 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import BinaryIO
 
-from .async_io import run_file_work
-from .config import Settings
-from .metadata import ZipMetadata, build_documents, utc_timestamp
-from .product_tree import (
+from .async_tasks import run_file_work
+from .settings import Settings
+from .json_builder import ZipMetadata, build_documents, utc_timestamp
+from .product_preparation import (
     VECTOR_SUFFIXES, external_legend_files, identify_product, prepare_tree, source_files,
 )
-from .reporting import BatchReporter
+from .progress_reporter import BatchReporter
 from .templates import PRODUCT_TYPES, TEMPLATES, Product, normalize_name
-from .vector import footprint
+from .vector_processing import footprint
 
 
 def archive_files(workdir: Path, stream: BinaryIO) -> tuple[os.stat_result, str]:

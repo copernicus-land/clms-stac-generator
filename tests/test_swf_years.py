@@ -1,3 +1,5 @@
+"""Verify shared SWF templates and mixed-year package contents and JSON metadata."""
+
 import io
 import json
 import os
@@ -8,15 +10,15 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 from unittest.mock import patch
 
-from clms_stac_generator.cli import main
-from clms_stac_generator.product_tree import external_legend_files
+from clms_stac_generator.package_generator import main
+from clms_stac_generator.product_preparation import external_legend_files
 from clms_stac_generator.templates import detect_product
 from clms_stac_generator.templates.hrlslf_swf_vec.template import DATASET, TEMPLATES_BY_YEAR
 
 CASES = (
     ("swf_2015_vec_AL065_3035_v012", "CLMS_HRLSLF_SWF_S2015_VEC_AL065_03035_V01_R02", 2015, "swf_2015_vec_AL_3035_065_full.shp", 2014, 2016),
     ("SWF_2018_VEC_E10N27_03035_V1_0", "CLMS_HRLSLF_SWF_S2018_VEC_E10N27_03035_V01_R00", 2018, "E10N27_SWF_2018_VEC_eu_03035.gdb", 2017, 2019),
-    ("SWF_S2021_VEC_E12N22_03035_V01_R01", "CLMS_HRLSLF_SWF_S2021_VEC_E12N22_03035_V01_R01", 2021, "SWF_S2021_VEC_E12N22_03035_V01_R01.gpkg", 2021, 2021),
+    ("SWF_S2021_VEC_E12N22_03035_V01_R01", "CLMS_HRLSLF_SWF_S2021_VEC_E12N22_03035_V01_R01", 2021, "SWF_S2021_VEC_E12N22_03035_V01_R01.gpkg", 2020, 2022),
 )
 
 
@@ -73,7 +75,7 @@ class SwfYearsTest(unittest.TestCase):
                 (styles / f"swf-{year}.sld").write_text(f"<style>{year}</style>")
             stdout = io.StringIO()
             with (
-                patch("clms_stac_generator.cli.footprint", return_value=("EPSG:3035", {"type": "Point", "coordinates": [4, 50]}, [4, 50, 4, 50])),
+                patch("clms_stac_generator.package_generator.footprint", return_value=("EPSG:3035", {"type": "Point", "coordinates": [4, 50]}, [4, 50, 4, 50])),
                 patch.dict(os.environ, {"ZIPPER_BIN": "builtin"}),
                 patch("sys.stdout", stdout),
             ):
@@ -96,6 +98,8 @@ class SwfYearsTest(unittest.TestCase):
                     stac = json.load(archive.extractfile(f"{canonical}_stac.json"))
                     odata = json.load(archive.extractfile(f"{canonical}_odata.json"))
                     self.assertEqual(stac["id"], canonical)
+                    self.assertEqual(stac["properties"]["description"], TEMPLATES_BY_YEAR[year].description)
+                    self.assertIn(str(year), stac["properties"]["description"])
                     self.assertEqual(odata["Name"], canonical)
                     self.assertEqual(odata["filename"], canonical)
                     self.assertEqual(stac["properties"]["datetime"], f"{year}-01-01T00:00:00.000000Z")
